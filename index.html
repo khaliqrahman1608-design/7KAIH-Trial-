@@ -55,7 +55,7 @@
 <div id="root" class="w-full max-w-md"></div>
 
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycbwe2EOg9NxaYqBX3HduofkJdzZcVupVcvx98LZZunGgifm15J044XupaiBIKZQEz49Q/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbzLH1TwQYb_Ocf7es2m2qN5T4_SPDX20ozp_6DnsBh_ktt_mqhMg_Z83RJguUeWiRUw/exec";
 function buatRunner(sukses, gagal) {
   return new Proxy({}, {
     get(_, nama) {
@@ -370,6 +370,250 @@ const PemilihJam = ({ value, onChange }) => {
 
 let adminPassword = "";
 const setAdminPassword = (v) => { adminPassword = v; };
+
+// ================= TANGGAPAN ORANG TUA (bulanan) =================
+const NAMA_BLN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+
+// Dibuka: tanggal terakhir bulan s.d. tanggal 3 bulan berikutnya
+const periodeTanggapan = (now) => {
+    const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+    const akhir = new Date(y, m + 1, 0).getDate();
+    const bln = d <= 3 ? new Date(y, m - 1, 1) : new Date(y, m, 1);
+    return {
+        buka: d <= 3 || d === akhir,
+        bulan: bln.getMonth(), tahun: bln.getFullYear(),
+        nama: `${NAMA_BLN[bln.getMonth()]} ${bln.getFullYear()}`,
+        tglBuka: `${akhir} ${NAMA_BLN[m]} ${y}`
+    };
+};
+
+const ringkasBulan = (records, murid, p) => {
+    const menit = (v) => {
+        const s = String(v || "");
+        if (s.includes("T")) { const t = new Date(s); if (!isNaN(t)) return t.getHours() * 60 + t.getMinutes(); }
+        const x = s.match(/(\d{1,2}):(\d{2})/);
+        return x ? Number(x[1]) * 60 + Number(x[2]) : null;
+    };
+    const durasi = (o) => {
+        const a = menit(o?.mulai), b = menit(o?.selesai);
+        if (a === null || b === null) return null;
+        const d = (b - a + 1440) % 1440;
+        return d > 0 && d <= 720 ? d : null;
+    };
+    const hari = {};
+    records.forEach(r => {
+        const x = String(r.date).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (!x || Number(x[2]) - 1 !== p.bulan || Number(x[3]) !== p.tahun) return;
+        if (String(r.studentName).trim().toLowerCase() !== String(murid).trim().toLowerCase()) return;
+        (hari[Number(x[1])] = hari[Number(x[1])] || []).push(r);
+    });
+    const daftar = Object.values(hari);
+    const rata = (a) => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
+    const perHari = (baca) => daftar.map(b => { for (const r of b) { const v = baca(r); if (v !== null) return v; } return null; }).filter(v => v !== null);
+
+    const ibadah = ["SUBUH","ZUHUR","ASHAR","MAGRIB","ISYA"].map(w => {
+        const jam = []; let tidak = 0;
+        daftar.forEach(b => {
+            const nilai = b.map(r => String(r.sholat?.[w] || w));
+            const ada = nilai.find(v => v !== w && v !== "HAID" && v !== "-");
+            if (ada) { const t = menit(ada); if (t !== null) jam.push(t); }
+            else if (!nilai.includes("HAID")) tidak++;
+        });
+        return { w, jam: rata(jam), tidak };
+    });
+
+    const terbanyak = (field, jumlahTampil) => {
+        const hitung = {};
+        daftar.forEach(b => {
+            const isi = b.flatMap(r => String(r[field] || "").toLowerCase().split(/[,;\n]+/))
+                .map(x => x.replace(/\s+/g, " ").replace(/\./g, "").trim()).filter(x => x && x !== "-");
+            new Set(isi).forEach(x => { hitung[x] = (hitung[x] || 0) + 1; });
+        });
+        return Object.entries(hitung).sort((a, b) => b[1] - a[1]).slice(0, jumlahTampil)
+            .map(([n, j]) => `${n.charAt(0).toUpperCase()}${n.slice(1)} ${j}`).join(" · ");
+    };
+
+    const olahraga = perHari(r => durasi(r.olahraga)), belajar = perHari(r => durasi(r.belajar));
+    return {
+        jumlahHari: daftar.length,
+        bangun: rata(perHari(r => menit(r.bangunPagi))),
+        // jam 23:55 yang diisi otomatis tidak dihitung; lewat tengah malam dianggap lebih larut
+        tidur: rata(perHari(r => {
+            const v = menit(r.tidurCepat);
+            if (v === null || (String(r.timeSent || "").includes("Auto") && v === 1435)) return null;
+            return v < 720 ? v + 1440 : v;
+        })),
+        ibadah,
+        olahraga: rata(olahraga), hariOlahraga: olahraga.length,
+        belajar: rata(belajar), hariBelajar: belajar.length,
+        makanan: terbanyak("makananSehat", 5),
+        masyarakat: terbanyak("bermasyarakat", 3)
+    };
+};
+
+const jamTeks = (v) => v === null ? "-" : `${String(Math.floor(v / 60) % 24).padStart(2, "0")}:${String(v % 60).padStart(2, "0")}`;
+
+const komentarBangun = (v) => {
+    if (v === null) return "Belum ada catatan bangun pagi. Yuk, biasakan menekan tombol saat bangun!";
+    const telat = v - 300; // ideal 05:00
+    if (telat <= 0) return "Kamu sudah hebat bisa bangun pagi, pertahankan terus kebiasaan baik ini!";
+    if (telat <= 60) return "Kamu bangun cukup pagi, tapi apakah kamu sempat shalat Subuh?";
+    if (telat <= 120) return "Usahakan bangun lebih pagi agar sempat shalat Subuh, sarapan, dan bersiap ke sekolah tanpa tergesa-gesa.";
+    return "Jika terus bangun terlalu siang, kamu bisa sering terlambat ke sekolah. Yuk, biasakan tidur lebih awal!";
+};
+
+const komentarTidur = (v) => {
+    if (v === null) return "Belum ada catatan tidur. Yuk, biasakan menekan tombol sebelum tidur!";
+    const telat = v - 1290; // ideal 21:30
+    if (telat <= 0) return "Kamu sudah tidur tepat waktu, PERTAHANKAN!";
+    if (telat <= 10) return "Sedikit terlambat tidur, tapi masih dalam batas wajar.";
+    if (telat <= 30) return "Usahakan tidur lebih awal agar kualitas tidur tetap terjaga.";
+    if (telat <= 60) return "Keterlambatan tidur sudah cukup jauh, segera perbaiki pola tidurmu.";
+    return "Terlalu sering tidur larut bisa berdampak buruk bagi kesehatan, ayo disiplin tidur!";
+};
+
+const komentarDurasi = (v, batas, kegiatan) => {
+    if (v === null) return `Belum ada catatan ${kegiatan}. Yuk, mulai lakukan minimal ${batas} menit sehari!`;
+    if (v >= batas) return "Kamu melakukannya dengan baik, sesuai dengan batas minimum yang ditentukan.";
+    return `Rata-rata waktu ${kegiatan} kamu masih belum mencapai batas minimal yaitu ${batas} menit sehari.`;
+};
+
+const BarisRingkas = ({ judul, ideal, nilai, baik, children }) => (
+    <div class="border-t border-slate-200 py-2">
+        <div class="flex justify-between gap-2 text-xs font-extrabold text-slate-900">
+            <span>{judul}</span>
+            {nilai && <span class={baik ? 'text-green-700' : 'text-orange-700'}>{nilai}</span>}
+        </div>
+        {ideal && <p class="text-[10px] text-blue-600">Ideal: {ideal}</p>}
+        <div class="text-[11px] text-slate-600">{children}</div>
+    </div>
+);
+
+function TanggapanOrtu({ murid, kelas, records, now, isOnline, notify }) {
+    const p = periodeTanggapan(now);
+    const [terbuka, setTerbuka] = useState(false);
+    const KUNCI_ORTU = `${APP_ID}_ortu_${String(murid).toLowerCase()}`;
+    const [riwayat, setRiwayat] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(KUNCI_ORTU)) || []; } catch (e) { return []; }
+    });
+    const [nama, setNama] = useState(riwayat[0] || "");
+    const [isi, setIsi] = useState("");
+    const [terkirim, setTerkirim] = useState(null);
+    const [sibuk, setSibuk] = useState(false);
+
+    useEffect(() => {
+        setTerkirim(null);
+        if (!murid || !p.buka || !isOnline) return;
+        let batal = false;
+        callGas("getTanggapan", murid, p.nama)
+            .then(res => { if (!batal && res?.success && res.ada) setTerkirim(res); })
+            .catch(() => {});
+        return () => { batal = true; };
+    }, [murid, p.nama, p.buka, isOnline]);
+
+    const kirim = async () => {
+        if (!nama.trim() || !isi.trim()) { notify("Isi nama orang tua/wali dan tanggapan terlebih dahulu.", "Belum Lengkap"); return; }
+        if (!isOnline) { notify("Tanggapan hanya bisa dikirim saat online.", "Offline"); return; }
+        setSibuk(true);
+        try {
+            const res = await callGas("simpanTanggapan", { murid, periode: p.nama, nama: nama.trim(), isi: isi.trim(), deviceId: getDeviceId() });
+            if (!res.success) throw new Error(res.error);
+            setTerkirim({ nama: nama.trim(), isi: isi.trim() });
+            const baru = [nama.trim(), ...riwayat.filter(x => x !== nama.trim())].slice(0, 3);
+            setRiwayat(baru);
+            try { localStorage.setItem(KUNCI_ORTU, JSON.stringify(baru)); } catch (e) {}
+            notify("Terima kasih, tanggapan sudah terkirim.", "Berhasil");
+        } catch (e) {
+            notify(e.message, "Gagal");
+        } finally {
+            setSibuk(false);
+        }
+    };
+
+    const tampil = !!murid && (p.buka || terbuka);
+    const r = tampil ? ringkasBulan(records, murid, p) : null;
+    const kelasIsi = "w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500";
+
+    return (
+        <div class={`bg-white rounded-3xl p-4 shadow-sm border-2 ${p.buka ? 'border-amber-400' : 'border-slate-300'}`}>
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-xl bg-amber-100">👪</div>
+                <div>
+                    <h3 class="text-base font-extrabold leading-tight text-slate-900">Tanggapan Orang Tua</h3>
+                    <p class="text-[11px] text-slate-500 leading-tight">{tampil ? `${murid} · Kelas ${kelas || "-"}` : "Diisi sekali sebulan"}</p>
+                </div>
+            </div>
+
+            {!p.buka && (
+                <div class="relative bg-slate-100 rounded-2xl py-3 px-9 text-center text-xs text-slate-500">
+                    🔒 Dibuka pada tanggal <b>{p.tglBuka}</b>
+                    <button type="button" title="Lihat kesimpulan sementara" onClick={() => setTerbuka(!terbuka)}
+                        class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-blue-600 text-white text-[10px]">
+                        {terbuka ? "▲" : "▼"}
+                    </button>
+                </div>
+            )}
+
+            {!murid && (p.buka || terbuka) && <p class="text-xs text-center text-rose-600 mt-2">Pilih nama murid terlebih dahulu.</p>}
+
+            {r && (
+                <div class="mt-3">
+                    <p class="text-xs font-extrabold text-slate-900">📋 Kesimpulan {p.buka ? "" : "sementara "}{p.nama}</p>
+                    <p class="text-[11px] text-slate-500 mb-1">{r.jumlahHari} hari terisi{p.buka ? "" : ", data masih bisa berubah sampai akhir bulan"}</p>
+
+                    <BarisRingkas judul="1. Bangun Pagi" ideal="05:00" nilai={jamTeks(r.bangun)} baik={r.bangun !== null && r.bangun <= 300}>{komentarBangun(r.bangun)}</BarisRingkas>
+
+                    <div class="border-t border-slate-200 py-2">
+                        <p class="text-xs font-extrabold text-slate-900 mb-1">2. Beribadah</p>
+                        <div class="grid grid-cols-5 gap-1 text-center">
+                            {r.ibadah.map(s => (
+                                <div key={s.w} class="bg-slate-100 rounded-lg py-1">
+                                    <p class="text-[9px] font-bold text-slate-900">{s.w}</p>
+                                    <p class="text-[11px] font-extrabold text-slate-900">{jamTeks(s.jam)}</p>
+                                    <p class="text-[9px] text-red-600">tidak {s.tidak}x</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <BarisRingkas judul="3. Berolahraga" ideal="15 menit" nilai={r.olahraga === null ? "-" : `${r.olahraga} mnt/hari`} baik={r.olahraga >= 15}>
+                        {komentarDurasi(r.olahraga, 15, "olahraga")} ({r.hariOlahraga} hari)
+                    </BarisRingkas>
+
+                    <BarisRingkas judul="4. Makanan Sehat">
+                        <p class="text-blue-600 mb-1">Usahakan agar karbohidrat, protein, vitamin, lemak, mineral, dan air terpenuhi setiap harinya.</p>
+                        {r.makanan || "Belum ada catatan makanan bulan ini."}
+                    </BarisRingkas>
+
+                    <BarisRingkas judul="5. Gemar Belajar" ideal="30 menit" nilai={r.belajar === null ? "-" : `${r.belajar} mnt/hari`} baik={r.belajar >= 30}>
+                        {komentarDurasi(r.belajar, 30, "belajar")} ({r.hariBelajar} hari)
+                    </BarisRingkas>
+
+                    <BarisRingkas judul="6. Bermasyarakat">{r.masyarakat || "Belum ada catatan kegiatan bermasyarakat bulan ini."}</BarisRingkas>
+
+                    <BarisRingkas judul="7. Tidur Cepat" ideal="21:30" nilai={jamTeks(r.tidur)} baik={r.tidur !== null && r.tidur <= 1290}>{komentarTidur(r.tidur)}</BarisRingkas>
+                </div>
+            )}
+
+            {p.buka && murid && (terkirim ? (
+                <div class="mt-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-800">
+                    <p class="font-extrabold">✓ Tanggapan sudah terkirim</p>
+                    <p class="mt-1">{terkirim.isi}</p>
+                    <p class="mt-1 font-bold">{terkirim.nama}</p>
+                </div>
+            ) : (
+                <div class="mt-3 space-y-2">
+                    <input class={kelasIsi} list="riwayat-ortu" placeholder="Nama orang tua/wali" value={nama} maxLength="60" onChange={(e) => setNama(e.target.value)}/>
+                    <datalist id="riwayat-ortu">{riwayat.map(x => <option key={x} value={x}/>)}</datalist>
+                    <textarea class={`${kelasIsi} resize-none`} rows="3" maxLength="500" placeholder="Tulis tanggapan untuk kegiatan ananda bulan ini" value={isi} onChange={(e) => setIsi(e.target.value)}/>
+                    <button type="button" onClick={kirim} disabled={sibuk} class="w-full py-3 rounded-full bg-amber-600 text-white text-sm font-extrabold disabled:opacity-60">
+                        {sibuk ? "MENGIRIM..." : "KIRIM TANGGAPAN"}
+                    </button>
+                </div>
+            ))}
+        </div>
+    );
+}
 
 function App() {
     const [currentPage, setCurrentPage]       = useState(1);
@@ -2344,6 +2588,9 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
                         </div>
                     );
                 })()}
+
+                <TanggapanOrtu key={selectedStudent} murid={selectedStudent} kelas={selectedClass}
+                    records={records} now={currentTime} isOnline={isOnline} notify={showNotification}/>
             </div>
             )}
             {/* HALAMAN 2 */}
