@@ -1,26 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-
-<script>
-        // Tampilkan penyebab jika layar tetap putih setelah 12 detik
-        window.__galat = [];
-        window.addEventListener("error", function (e) {
-            var t = e.target;
-            window.__galat.push(t && (t.src || t.href) ? "Gagal dimuat: " + (t.src || t.href) : e.message);
-        }, true);
-        setTimeout(function () {
-            var r = document.getElementById("root");
-            if (r && r.children.length) return;
-            var d = document.createElement("pre");
-            d.style.cssText = "white-space:pre-wrap;word-break:break-all;padding:16px;font-size:12px;color:#000;background:#fff";
-            d.textContent = "APLIKASI GAGAL DIBUKA\nReact: " + !!window.React + "\nReactDOM: " + !!window.ReactDOM +
-                "\nBabel: " + !!window.Babel + "\nTailwind: " + !!window.tailwind + "\nOnline: " + navigator.onLine +
-                "\n\n" + window.__galat.join("\n");
-            document.body.appendChild(d);
-        }, 12000);
-    </script>
-    
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>7KAIH - SDN Alalak Tengah 4</title>
@@ -75,7 +55,7 @@
 <div id="root" class="w-full max-w-md"></div>
 
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycbxgar-jimpgwSAaHMQhhZgNI6n70f0DlWROQ4-wnUmXBclfo2rHXUlSxOSs9ymXfvXy/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwreAm6Gty6gYT7_kDUk2e8MIgGRF5bz-nQ55rRr4xk1GRk1daYFXvPo2aNSoqvv76g/exec";
 function buatRunner(sukses, gagal) {
   return new Proxy({}, {
     get(_, nama) {
@@ -2641,7 +2621,7 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
                         </div>
                         <div class="space-y-1.5">
                             <label class="block text-[10px] font-bold uppercase tracking-wider">Nama Murid <span class="text-rose-500">*</span></label>
-                            <select value={p.student} onChange={(e) => handleTapClick(() => pilihMurid(idx, e.target.value))} class={`w-full border ${currentTheme.borderColor} ${currentTheme.inputBg} rounded-xl px-2.5 py-2 text-xs ${currentTheme.textMain} focus:ring-2 focus:ring-${currentTheme.accentColor} focus:outline-none`}>
+                            <select value={p.student} disabled={!isOnline} onChange={(e) => handleTapClick(() => pilihMurid(idx, e.target.value))} class={`w-full border ${currentTheme.borderColor} ${currentTheme.inputBg} rounded-xl px-2.5 py-2 text-xs ${currentTheme.textMain} focus:ring-2 focus:ring-${currentTheme.accentColor} focus:outline-none disabled:opacity-60`}>
                                 <option value="">-- Pilih Murid --</option>
                                 {(studentsList||[]).map((s,i) => {
                                     const bs = bindMap[String(s.name).toLowerCase()];
@@ -2655,7 +2635,7 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
                                     );
                                 })}
                             </select>
-                            <p class="text-[8px] opacity-75 leading-tight">🔒 Merah = nama sudah terikat dengan perangkat lain (tidak bisa dipilih).</p>
+                            <p class="text-[8px] opacity-75 leading-tight">{isOnline ? "🔒 Merah = nama sudah terikat dengan perangkat lain (tidak bisa dipilih)." : "🟠 Offline: nama murid hanya bisa dipilih saat online."}</p>
                         </div>
                         <div class="space-y-1.5">
                             <label class="block text-[10px] font-bold uppercase tracking-wider">Kelas <span class="text-rose-500">*</span></label>
