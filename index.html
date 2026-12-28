@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>7KAIH - SDN Alalak Tengah 4</title>
+    <title>7KAIH - SDN Alalak</title>
     <script>
         if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
     </script>
@@ -55,7 +55,7 @@
 <div id="root" class="w-full max-w-md"></div>
 
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycbyDkFMZIxIlauCx82vJalTiYOq_vbvG4UiU0FwBHUOhfevak54mtE6-tHMaOdcRiH-w/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbzHHKdZPp7hZ1PwRNzdUGcwg5BfDWeJjlliY1T1bvtihDuN3P3Ui2VITSLgyFUYTu6F/exec";
 function buatRunner(sukses, gagal) {
   return new Proxy({}, {
     get(_, nama) {
@@ -76,6 +76,7 @@ window.google = { script: { get run() { return buatRunner(); } } };
 const { useState, useEffect, useRef } = React;
 
 const APP_ID = "7kaih_app_production";
+const NAMA_SEKOLAH = document.title.split(" - ").slice(1).join(" - ");
 
 // Saat bukan di halaman 4, konten halaman 4 disembunyikan di luar layar (bukan dihapus)
 // supaya video tidak dimuat ulang dan tetap berjalan.
@@ -2211,7 +2212,7 @@ const hapusPdf = (pdf) => {
         // ── Kepala dan ringkasan ──
         kotak(0, 0, 595.28, 50, BIRU);
         tulis(297.6, 23, "LAPORAN ANALISIS 7KAIH", 16, PUTIH, true, "center");
-        tulis(297.6, 39, `SDN Alalak Tengah 4  |  ${namaPeriode}`, 9, PUTIH, false, "center");
+        tulis(297.6, 39, `${NAMA_SEKOLAH}  |  ${namaPeriode}`, 9, PUTIH, false, "center");
         [["Murid mengisi", semua.length, HIJAU], ["Total laporan", unik.size.toLocaleString("id-ID"), ORANYE], ["Rata-rata hari per murid", (unik.size / semua.length).toFixed(1), UNGU]]
             .forEach(([label, nilai, warna], i) => {
                 const x = KIRI + i * 191;
@@ -2425,7 +2426,7 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
         <header class={`${WARNA_HEADER[currentPage]} text-white rounded-b-3xl px-4 pt-4 pb-4 shadow-lg relative z-30`}>
             <div class="flex justify-between items-start">
                 <div>
-                    <p class="text-[11px] font-bold">SDN Alalak Tengah 4</p>
+                    <p class="text-[11px] font-bold">{NAMA_SEKOLAH}</p>
                     <h1 class="text-2xl font-extrabold leading-tight">7KAIH</h1>
                 </div>
                 <div class="relative">
