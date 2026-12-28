@@ -55,7 +55,7 @@
 <div id="root" class="w-full max-w-md"></div>
 
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycbwreAm6Gty6gYT7_kDUk2e8MIgGRF5bz-nQ55rRr4xk1GRk1daYFXvPo2aNSoqvv76g/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbyDkFMZIxIlauCx82vJalTiYOq_vbvG4UiU0FwBHUOhfevak54mtE6-tHMaOdcRiH-w/exec";
 function buatRunner(sukses, gagal) {
   return new Proxy({}, {
     get(_, nama) {
@@ -2635,7 +2635,12 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
                                     );
                                 })}
                             </select>
-                            <p class="text-[8px] opacity-75 leading-tight">{isOnline ? "🔒 Merah = nama sudah terikat dengan perangkat lain (tidak bisa dipilih)." : "🟠 Offline: nama murid hanya bisa dipilih saat online."}</p>
+                            {isOnline
+    ? <p class="text-[8px] opacity-75 leading-tight">🔒 = nama sudah terikat dengan perangkat lain (tidak bisa dipilih).</p>
+    : <p class="text-[10px] font-extrabold text-orange-600 text-center leading-tight py-1" style={{ animation: "kedipBesar 1.2s ease-in-out infinite" }}>
+        <style>{"@keyframes kedipBesar { 0%,100% { transform: scale(1); opacity: 1 } 50% { transform: scale(1.08); opacity: .3 } }"}</style>
+        🟠 Offline: nama murid hanya bisa dipilih saat online.
+      </p>}
                         </div>
                         <div class="space-y-1.5">
                             <label class="block text-[10px] font-bold uppercase tracking-wider">Kelas <span class="text-rose-500">*</span></label>
