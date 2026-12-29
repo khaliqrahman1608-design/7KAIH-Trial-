@@ -55,7 +55,7 @@
 <div id="root" class="w-full max-w-md"></div>
 
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycbxBR9OFUCSKOiL9Tfs-2OxPtOtMoSOM09h1RWmaD6O-dulB1zKuI-OXHr1rQoW-8TH5/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbxPlIQJoFd_j-ourbZZIeCwE187jouC3fXITJUZzUQ0XuUA6yJSlKR4ehVUT0QbfAAt/exec";
 function buatRunner(sukses, gagal) {
   return new Proxy({}, {
     get(_, nama) {
@@ -3039,6 +3039,16 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
                     ) : (
                         <p class="text-[11px] opacity-70">Belum ada gambar.</p>
                     )}
+                </div>
+
+                {/* Cara Penggunaan Aplikasi */}
+                <div class={`${currentTheme.cardBg} rounded-2xl p-4 shadow-sm border ${currentTheme.borderColor}`}>
+                    <h3 class="text-[14px] font-bold mb-2">📖 Cara Penggunaan Aplikasi</h3>
+                    <p class="text-[11px] opacity-70 mb-2">Panduan lengkap dibuka di halaman baru.</p>
+                    <a href="https://khaliqrahman.blogspot.com/p/aplikasi-7kaih-tutorial.html" target="_blank" rel="noopener noreferrer"
+                        class="block text-center bg-blue-600 text-white font-extrabold text-[13px] rounded-xl py-3 shadow active:scale-95">
+                        📘 Buka Tutorial ↗
+                    </a>
                 </div>
             </div>
         </main>
