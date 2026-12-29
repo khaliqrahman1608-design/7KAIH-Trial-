@@ -55,7 +55,7 @@
 <div id="root" class="w-full max-w-md"></div>
 
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycbxPlIQJoFd_j-ourbZZIeCwE187jouC3fXITJUZzUQ0XuUA6yJSlKR4ehVUT0QbfAAt/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbyISwNCwwaI-uWbr3jP-H8JCblxA9HmqSne9gAy-v46NfSnifpRwaimzooxyDvUUJx8/exec";
 function buatRunner(sukses, gagal) {
   return new Proxy({}, {
     get(_, nama) {
@@ -966,7 +966,7 @@ const kotakIsian = (kunci, nilai, setNilai, placeholder, opsi) => {
                 makananSehat: d.makananSehat || "-",
                 belajar: { mulai: d.belajarMulai, selesai: d.belajarSelesai },
                 bermasyarakat: d.bermasyarakat || "-",
-                tidurCepat: d.tidurCepat === "SIMPAN" ? "23:55:00" : d.tidurCepat,
+                tidurCepat: d.tidurCepat || "SIMPAN",
                 timestamp: new Date().getTime()
             };
 
@@ -1101,7 +1101,7 @@ const kotakIsian = (kunci, nilai, setNilai, placeholder, opsi) => {
                 makananSehat: d.makananSehat || "-",
                 belajar: { mulai: d.belajarMulai, selesai: d.belajarSelesai },
                 bermasyarakat: d.bermasyarakat || "-",
-                tidurCepat: d.tidurCepat === "SIMPAN" ? "23:55:00" : d.tidurCepat,
+                tidurCepat: d.tidurCepat || "SIMPAN",
                 timestamp: Date.now()
             });
         }
