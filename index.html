@@ -55,7 +55,7 @@
 <div id="root" class="w-full max-w-md"></div>
 
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycbyISwNCwwaI-uWbr3jP-H8JCblxA9HmqSne9gAy-v46NfSnifpRwaimzooxyDvUUJx8/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbzlCZSGLfY4VA-1FqedxBVGmAXm-3AoK-0DigaZ7AiJYrFYajdCfp6Lk1ZzZLNVH2a0/exec";
 function buatRunner(sukses, gagal) {
   return new Proxy({}, {
     get(_, nama) {
@@ -507,7 +507,7 @@ function TanggapanOrtu({ murid, kelas, records, now, isOnline, notify }) {
         setTerkirim(null);
         if (!murid || !p.buka || !isOnline) return;
         let batal = false;
-        callGas("getTanggapan", murid, p.nama)
+        callGas("getTanggapan", murid, p.nama, getDeviceId())
             .then(res => { if (!batal && res?.success && res.ada) setTerkirim(res); })
             .catch(() => {});
         return () => { batal = true; };
@@ -646,7 +646,10 @@ function App() {
     const ytLoadedAt      = useRef(0);      // waktu iframe YouTube selesai dimuat
 
     // ── PENGIKATAN PERANGKAT & DIALOG KELOLA ──
-    const [bindMap, setBindMap]               = useState({});
+    const [bindMap, setBindMap] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(`${APP_ID}_bind`)) || {}; } catch (e) { return {}; }
+    });
+    useEffect(() => { localStorage.setItem(`${APP_ID}_bind`, JSON.stringify(bindMap)); }, [bindMap]);
     const [manageModal, setManageModal]       = useState({ show: false, studentSel: "", teacherSel: "" });
     const [confirmDel, setConfirmDel]         = useState({ show: false, type: "", name: "" });
     
@@ -1792,6 +1795,7 @@ const kotakIsian = (kunci, nilai, setNilai, placeholder, opsi) => {
 
     // Memilih nama murid di profil: otomatis diikat ke perangkat ini
     const pilihMurid = (idx, nama) => {
+        if (nama && !window.confirm(`Daftarkan "${nama}" di HP ini? Nama tidak bisa diganti tanpa Reset admin.`)) return;
         updateProfile(idx, 'student', nama);
         if (!nama) return;
         if (isOnline && typeof google !== 'undefined' && google.script && google.script.run) {
@@ -2622,7 +2626,7 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
                         </div>
                         <div class="space-y-1.5">
                             <label class="block text-[10px] font-bold uppercase tracking-wider">Nama Murid <span class="text-rose-500">*</span></label>
-                            <select value={p.student} disabled={!isOnline} onChange={(e) => handleTapClick(() => pilihMurid(idx, e.target.value))} class={`w-full border ${currentTheme.borderColor} ${currentTheme.inputBg} rounded-xl px-2.5 py-2 text-xs ${currentTheme.textMain} focus:ring-2 focus:ring-${currentTheme.accentColor} focus:outline-none disabled:opacity-60`}>
+                            <select value={p.student} disabled={!isOnline || bindMap[String(p.student).toLowerCase()] === "mine"} onChange={(e) => handleTapClick(() => pilihMurid(idx, e.target.value))} class={`w-full border ${currentTheme.borderColor} ${currentTheme.inputBg} rounded-xl px-2.5 py-2 text-xs ${currentTheme.textMain} focus:ring-2 focus:ring-${currentTheme.accentColor} focus:outline-none disabled:opacity-60`}>
                                 <option value="">-- Pilih Murid --</option>
                                 {(studentsList||[]).map((s,i) => {
                                     const bs = bindMap[String(s.name).toLowerCase()];
@@ -2636,6 +2640,8 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
                                     );
                                 })}
                             </select>
+                            {bindMap[String(p.student).toLowerCase()] === "mine" &&
+                                <p class="text-[10px] font-bold text-emerald-700">🔒 Nama terkunci di HP ini. Hubungi guru/admin untuk Reset.</p>}
                             {isOnline
     ? <p class="text-[8px] opacity-75 leading-tight">🔒 = nama sudah terikat dengan perangkat lain (tidak bisa dipilih).</p>
     : <p class="text-[10px] font-extrabold text-orange-600 text-center leading-tight py-1" style={{ animation: "kedipBesar 1.2s ease-in-out infinite" }}>
