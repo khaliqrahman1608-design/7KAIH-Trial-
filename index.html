@@ -43,6 +43,13 @@
         .profil-page button.btn-aktif:hover { background:#15803d !important; }
         .profil-page button.btn-reset { background:#f59e0b !important; }
         .profil-page button.btn-reset:hover { background:#d97706 !important; }
+        @keyframes munculMenu { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+        .item-menu { animation: munculMenu 0.25s ease-out both; }
+        @keyframes hilangMenu { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(30px); } }
+        .item-menu.keluar { animation: hilangMenu 0.25s ease-in both; pointer-events: none; }
+        .gulir { opacity: 0; transform: translateY(40px); transition: opacity 0.5s ease, transform 0.5s ease; }
+        .gulir[data-atas] { transform: translateY(-70px); transition-duration: 1s; }
+        .gulir[data-tampil] { opacity: 1; transform: none; }
     </style>
     <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
@@ -55,7 +62,7 @@
 <div id="root" class="w-full max-w-md"></div>
 
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycbwccOT2Sqt78KIPHNCiH_nR1MLavyHZW_r3LDg-DqD_s9QuZ7FnEaf188kByKtMPVpp/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbxPjQ78gIKhNKW0FoXgfIGmBr6aN9AxYa0QeIobFZeNAMNrLKBu9Gc5cM-Pb8m1diBD/exec";
 function buatRunner(sukses, gagal) {
   return new Proxy({}, {
     get(_, nama) {
@@ -536,7 +543,7 @@ function TanggapanOrtu({ murid, kelas, records, now, isOnline, notify }) {
     const kelasIsi = "w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500";
 
     return (
-        <div class={`bg-white rounded-3xl p-4 shadow-sm border-2 ${p.buka ? 'border-amber-400' : 'border-slate-300'}`}>
+        <div class={`gulir bg-white rounded-3xl p-4 shadow-sm border-2 ${p.buka ? 'border-amber-400' : 'border-slate-300'}`}>
             <div class="flex items-center gap-3 mb-3">
                 <div class="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-xl bg-amber-100">👪</div>
                 <div>
@@ -624,6 +631,11 @@ function App() {
     const [hasSubmittedToday, setHasSubmittedToday] = useState(false);
     // sandi admin dipindah ke atas function App
     const [showNavMenu, setShowNavMenu]       = useState(false);
+const [menutupMenu, setMenutupMenu]       = useState(false);
+const tutupMenu = () => {
+    setMenutupMenu(true);
+    setTimeout(() => { setShowNavMenu(false); setMenutupMenu(false); }, 620);
+};
     
     const [themeKey, setThemeKey]             = useState("ungu");
 
@@ -747,7 +759,7 @@ function App() {
         accentColor: 'blue-500', buttonPrimary: 'bg-blue-600 hover:bg-blue-700 text-white'
     };
     const WARNA_HEADER = { 1: 'bg-blue-700', 2: 'bg-orange-600', 3: 'bg-green-700', 4: 'bg-purple-700' };
-    const JUDUL_HALAMAN = { 2: 'Pendaftaran Profil', 3: 'Rekap & Berkas', 4: 'Admin' };
+    const JUDUL_HALAMAN = { 2: 'Pendaftaran Profil', 3: 'Rekap & Berkas', 4: 'Panduan' };
 
     const kebiasaan = [
         bangunPagi !== "SIMPAN",
@@ -826,7 +838,7 @@ const kotakIsian = (kunci, nilai, setNilai, placeholder, opsi) => {
 };
 
     const kartu = (ikon, warna, judul, ket, isi) => (
-        <div class="bg-white rounded-3xl p-4 shadow-sm">
+        <div class="gulir bg-white rounded-3xl p-4 shadow-sm">
             <div class="flex items-center gap-3 mb-3">
                 <div class={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-xl ${warna}`}>{ikon}</div>
                 <div>
@@ -855,7 +867,33 @@ const kotakIsian = (kunci, nilai, setNilai, placeholder, opsi) => {
                     : 'bg-fuchsia-950/20 border-fuchsia-500/30 text-fuchsia-500',
     };
 
-    const handleTapClick = (callbackAction) => {
+    useEffect(() => {
+    const tinggiHeader = currentPage === 1 ? (document.querySelector("header")?.offsetHeight || 0) : 0;
+    const pengamat = new IntersectionObserver((daftar) => {
+        const masuk = [];
+        daftar.forEach(d => {
+            const el = d.target;
+            if (!d.isIntersecting) {
+                // sudah keluar layar: catat keluarnya lewat atas atau bawah
+                el.style.transitionDelay = "0s";
+                el.toggleAttribute("data-atas", d.boundingClientRect.top < tinggiHeader);
+                el.removeAttribute("data-tampil");
+            } else if (d.intersectionRatio >= (el.hasAttribute("data-atas") ? 0.4 : 0.15) && !el.hasAttribute("data-tampil")) {
+                masuk.push(el);
+            }
+        });
+        // yang muncul bersamaan diberi jeda; dari atas dimulai dari kartu paling bawah
+        if (masuk.length && masuk[0].hasAttribute("data-atas")) masuk.reverse();
+        masuk.forEach((el, i) => {
+            el.style.transitionDelay = `${i * 0.15}s`;
+            el.setAttribute("data-tampil", "1");
+        });
+    }, { threshold: [0, 0.15, 0.4], rootMargin: `-${tinggiHeader}px 0px 0px 0px` });
+    document.querySelectorAll(".gulir").forEach(el => pengamat.observe(el));
+    return () => pengamat.disconnect();
+}, [currentPage, selectedStudent]);
+
+const handleTapClick = (callbackAction) => {
         playTapSound();
         if (callbackAction) callbackAction();
     };
@@ -884,13 +922,15 @@ const kotakIsian = (kunci, nilai, setNilai, placeholder, opsi) => {
     useEffect(() => {
         if (!draftLoaded || hasSubmittedToday || !isOnline) return;
         if (typeof google === 'undefined' || !google.script || !google.script.run) return;
-        if (!selectedStudent || !selectedTeacher || !checkHasDraftData()) return;
+        const kosong = !checkHasDraftData();
+if (!selectedStudent || !selectedTeacher || (kosong && adaReset.current !== selectedStudent)) return;
         const timer = setTimeout(() => {
             google.script.run
                 .withSuccessHandler(() => {})
                 .withFailureHandler(() => {})
-                .saveDraftToCloud({
-                    date: getFormattedDate(currentTime),
+                 .saveDraftToCloud({
+                 kosong,
+                 date: getFormattedDate(currentTime),
                     studentName: selectedStudent,
                     record: {
                         teacherName: selectedTeacher, classLevel: selectedClass, email: email || "",
@@ -1385,6 +1425,31 @@ const kotakIsian = (kunci, nilai, setNilai, placeholder, opsi) => {
     const handleBelajarSelesai    = () => { playTapSound(); if (belajarSelesai === "SELESAI") setBelajarSelesai(currentFormattedTime); };
     const handleTidurCepatClick   = () => { playTapSound(); if (tidurCepat === "SIMPAN") setTidurCepat(currentFormattedTime); };
 
+const adaReset = useRef("");
+const tombolTahan = (sudah, klik, reset) => ({
+    onClick: () => {
+        if (longPressFired.current) { longPressFired.current = false; return; }
+        klik();
+    },
+    onPointerDown: () => {
+        longPressFired.current = false;
+        clearTimeout(longPressTimer.current);
+        if (!sudah) return;
+        longPressTimer.current = setTimeout(() => {
+            longPressFired.current = true;
+            adaReset.current = selectedStudent;
+            playTapSound();
+            if (navigator.vibrate) navigator.vibrate(60);
+            reset();
+        }, 2000);
+    },
+    onPointerUp: cancelPrayerPress,
+    onPointerLeave: cancelPrayerPress,
+    onPointerCancel: cancelPrayerPress,
+    onContextMenu: (e) => e.preventDefault(),
+    style: { userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", touchAction: "manipulation" }
+});
+
     const showNotification = (message, title = "Informasi", onClose = null) => {
         setModalMessage({ title, message, onClose });
     };
@@ -1874,7 +1939,7 @@ const kotakIsian = (kunci, nilai, setNilai, placeholder, opsi) => {
     const menuSelectPage = (pageNum) => {
         playTapSound();
         setCurrentPage(pageNum);
-        setShowNavMenu(false);
+        tutupMenu();
         if (pageNum === 1 || pageNum === 3) {
             fetchPdfListFromDrive();
             fetchRecordsFromCloud(); 
@@ -2433,12 +2498,12 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
               <h1 class="text-2xl font-extrabold leading-tight">{NAMA_SEKOLAH}</h1>
               </div>
                 <div class="relative">
-                    <button onClick={() => handleTapClick(() => setShowNavMenu(!showNavMenu))} class="w-10 h-10 rounded-xl bg-white/20 text-lg font-bold">☰</button>
+                    <button onClick={() => handleTapClick(() => { if (menutupMenu) return; showNavMenu ? tutupMenu() : setShowNavMenu(true); })} class="w-10 h-10 rounded-xl bg-white/20 text-lg font-bold">☰</button>
                     {showNavMenu && (
-                        <div class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-50">
-                            {["📅 Catat Harian", "📝 Pendaftaran Profil", "📊 Rekap & Berkas", "🛡️ Admin"].map((nama, i) => (
-                                <button key={nama} onClick={() => menuSelectPage(i + 1)} class={`w-full text-left px-4 py-3 text-xs font-bold text-slate-800 ${currentPage === i + 1 ? 'bg-slate-100' : ''}`}>{nama}</button>
-                            ))}
+                        <div class="absolute right-0 mt-2 w-56 space-y-2 z-50">
+                          {["📅 Catat Harian", "📝 Pendaftaran Profil", "📊 Rekap & Berkas", "📖 Panduan"].map((nama, i) => (
+                             <button key={nama} onClick={() => menuSelectPage(i + 1)} style={{ animationDelay: `${(menutupMenu ? 3 - i : i) * 0.12}s` }} class={`item-menu ${menutupMenu ? 'keluar' : ''} block w-full text-left px-4 py-3 text-sm font-bold text-slate-800 rounded-xl shadow-xl border border-slate-200 ${currentPage === i + 1 ? 'bg-slate-200' : 'bg-white'}`}>{nama}</button>
+                           ))}
                         </div>
                     )}
                 </div>
@@ -2487,7 +2552,7 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
             {currentPage === 1 && (
             <div class="space-y-3">
                 {kartu("🌞", "bg-amber-100", "Bangun Pagi", 'Tekan "SIMPAN" saat bangun pagi',
-                    <button onClick={handleBangunPagiClick} disabled={bangunPagi !== "SIMPAN" || hasSubmittedToday} class={kelasTombol(bangunPagi !== "SIMPAN")}>
+                    <button {...tombolTahan(bangunPagi !== "SIMPAN", handleBangunPagiClick, () => setBangunPagi("SIMPAN"))} disabled={hasSubmittedToday} class={kelasTombol(bangunPagi !== "SIMPAN")}>
                         {bangunPagi === "SIMPAN" ? "SIMPAN" : `✓ BANGUN: ${formatJamIndonesia(bangunPagi, "SIMPAN")}`}
                     </button>
                 )}
@@ -2528,11 +2593,11 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
 
                 {kartu("🏃", "bg-orange-100", "Berolahraga", "Minimal 15 menit",
                     <div class="flex gap-2">
-                        <button onClick={handleOlahragaMulai} disabled={olahragaMulai !== "MULAI" || hasSubmittedToday} class={kelasTombol(olahragaMulai !== "MULAI")}>
+                        <button {...tombolTahan(olahragaMulai !== "MULAI", handleOlahragaMulai, () => { setOlahragaMulai("MULAI"); setOlahragaSelesai("SELESAI"); setShowOlahragaSelesai(false); })} disabled={hasSubmittedToday} class={kelasTombol(olahragaMulai !== "MULAI")}>
                             {olahragaMulai === "MULAI" ? "MULAI" : `Mulai: ${formatJamIndonesia(olahragaMulai, "MULAI")}`}
                         </button>
                         {showOlahragaSelesai && (
-                            <button onClick={handleOlahragaSelesai} disabled={olahragaSelesai !== "SELESAI" || hasSubmittedToday} class={kelasTombol(olahragaSelesai !== "SELESAI")}>
+                            <button {...tombolTahan(olahragaSelesai !== "SELESAI", handleOlahragaSelesai, () => setOlahragaSelesai("SELESAI"))} disabled={hasSubmittedToday} class={kelasTombol(olahragaSelesai !== "SELESAI")}>
                                 {olahragaSelesai === "SELESAI" ? "SELESAI" : `Selesai: ${formatJamIndonesia(olahragaSelesai, "SELESAI")}`}
                             </button>
                         )}
@@ -2549,11 +2614,11 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
 
                 {kartu("📚", "bg-sky-100", "Gemar Belajar", "Di luar jam sekolah, minimal 30 menit",
                     <div class="flex gap-2">
-                        <button onClick={handleBelajarMulai} disabled={belajarMulai !== "MULAI" || hasSubmittedToday} class={kelasTombol(belajarMulai !== "MULAI")}>
+                        <button {...tombolTahan(belajarMulai !== "MULAI", handleBelajarMulai, () => { setBelajarMulai("MULAI"); setBelajarSelesai("SELESAI"); setShowBelajarSelesai(false); })} disabled={hasSubmittedToday} class={kelasTombol(belajarMulai !== "MULAI")}>
                             {belajarMulai === "MULAI" ? "MULAI" : `Mulai: ${formatJamIndonesia(belajarMulai, "MULAI")}`}
                         </button>
                         {showBelajarSelesai && (
-                            <button onClick={handleBelajarSelesai} disabled={belajarSelesai !== "SELESAI" || hasSubmittedToday} class={kelasTombol(belajarSelesai !== "SELESAI")}>
+                            <button {...tombolTahan(belajarSelesai !== "SELESAI", handleBelajarSelesai, () => setBelajarSelesai("SELESAI"))} disabled={hasSubmittedToday} class={kelasTombol(belajarSelesai !== "SELESAI")}>
                                 {belajarSelesai === "SELESAI" ? "SELESAI" : `Selesai: ${formatJamIndonesia(belajarSelesai, "SELESAI")}`}
                             </button>
                         )}
@@ -2566,7 +2631,7 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
                 )}
 
                 {kartu("🌙", "bg-indigo-100", "Tidur Cepat", "Disarankan sebelum jam 10:00 malam",
-                    <button onClick={handleTidurCepatClick} disabled={tidurCepat !== "SIMPAN" || hasSubmittedToday} class={kelasTombol(tidurCepat !== "SIMPAN")}>
+                    <button {...tombolTahan(tidurCepat !== "SIMPAN", handleTidurCepatClick, () => setTidurCepat("SIMPAN"))} disabled={hasSubmittedToday} class={kelasTombol(tidurCepat !== "SIMPAN")}>
                         {tidurCepat === "SIMPAN" ? "SIMPAN" : `✓ TIDUR: ${formatJamIndonesia(tidurCepat, "SIMPAN")}`}
                     </button>
                 )}
@@ -2981,7 +3046,7 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
                 <div class={`${currentTheme.cardBg} rounded-2xl p-4 shadow-sm border ${currentTheme.borderColor}`}>
                     <div class="flex justify-between items-center gap-2">
                         <div>
-                            <h2 class="text-xs font-extrabold text-purple-400">🛡️ Admin Pusat</h2>
+                            <h2 class="text-xs font-extrabold text-purple-400">🛡️ Creator</h2>
                             <p class="text-[9px] opacity-75 mt-0.5">Informasi, video, dan gambar dari sang pembuat aplikasi</p>
                         </div>
                         <button onClick={() => handleTapClick(fetchAdminContent)} disabled={adminData.loading}
