@@ -55,7 +55,7 @@
 <div id="root" class="w-full max-w-md"></div>
 
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycbzlCZSGLfY4VA-1FqedxBVGmAXm-3AoK-0DigaZ7AiJYrFYajdCfp6Lk1ZzZLNVH2a0/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwccOT2Sqt78KIPHNCiH_nR1MLavyHZW_r3LDg-DqD_s9QuZ7FnEaf188kByKtMPVpp/exec";
 function buatRunner(sukses, gagal) {
   return new Proxy({}, {
     get(_, nama) {
@@ -379,11 +379,10 @@ const NAMA_BLN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agus
 const periodeTanggapan = (now) => {
     const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
     const akhir = new Date(y, m + 1, 0).getDate();
-    const bln = d <= 3 ? new Date(y, m - 1, 1) : new Date(y, m, 1);
     return {
-        buka: d <= 3 || d === akhir,
-        bulan: bln.getMonth(), tahun: bln.getFullYear(),
-        nama: `${NAMA_BLN[bln.getMonth()]} ${bln.getFullYear()}`,
+        buka: d === akhir,
+        bulan: m, tahun: y,
+        nama: `${NAMA_BLN[m]} ${y}`,
         tglBuka: `${akhir} ${NAMA_BLN[m]} ${y}`
     };
 };
@@ -2424,15 +2423,15 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
     const tdMonoCenter = { ...tdMono, textAlign: "center" };
 
     return (
-    <div class={`w-full ${currentTheme.containerBg} ${currentTheme.textMain} min-h-screen md:min-h-[850px] md:rounded-[40px] md:shadow-2xl md:border-[12px] ${currentTheme.isDark ? 'md:border-purple-950' : 'md:border-slate-300'} relative flex flex-col overflow-hidden transition-all duration-300`}>
+    <div class={`w-full ${currentTheme.containerBg} ${currentTheme.textMain} min-h-screen md:min-h-[850px] md:rounded-[40px] md:shadow-2xl md:border-[12px] ${currentTheme.isDark ? 'md:border-purple-950' : 'md:border-slate-300'} relative flex flex-col overflow-clip transition-all duration-300`}>
         
         {/* HEADER */}
-        <header class={`${WARNA_HEADER[currentPage]} text-white rounded-b-3xl px-4 pt-4 pb-4 shadow-lg relative z-30`}>
+        <header class={`${WARNA_HEADER[currentPage]} text-white rounded-b-3xl px-4 pt-4 pb-4 shadow-lg z-30 ${currentPage === 1 ? 'sticky top-0' : 'relative'}`}>
             <div class="flex justify-between items-start">
-                <div>
-                    <p class="text-[11px] font-bold">{NAMA_SEKOLAH}</p>
-                    <h1 class="text-2xl font-extrabold leading-tight">7KAIH</h1>
-                </div>
+              <div class="min-w-0">
+              <p class="text-[11px] font-bold">7 Kebiasaan Anak Indonesia Hebat</p>
+              <h1 class="text-2xl font-extrabold leading-tight">{NAMA_SEKOLAH}</h1>
+              </div>
                 <div class="relative">
                     <button onClick={() => handleTapClick(() => setShowNavMenu(!showNavMenu))} class="w-10 h-10 rounded-xl bg-white/20 text-lg font-bold">☰</button>
                     {showNavMenu && (
@@ -2982,8 +2981,8 @@ const totalGanda = driveFiles.filter(f => jumlahNama[kunciNama(f.name)] > 1).len
                 <div class={`${currentTheme.cardBg} rounded-2xl p-4 shadow-sm border ${currentTheme.borderColor}`}>
                     <div class="flex justify-between items-center gap-2">
                         <div>
-                            <h2 class="text-xs font-extrabold text-purple-400">🛡️ Admin</h2>
-                            <p class="text-[9px] opacity-75 mt-0.5">Informasi, video, dan gambar dari admin sekolah</p>
+                            <h2 class="text-xs font-extrabold text-purple-400">🛡️ Admin Pusat</h2>
+                            <p class="text-[9px] opacity-75 mt-0.5">Informasi, video, dan gambar dari sang pembuat aplikasi</p>
                         </div>
                         <button onClick={() => handleTapClick(fetchAdminContent)} disabled={adminData.loading}
                             class={`text-[9px] ${currentTheme.isDark ? 'bg-purple-950 text-purple-300' : 'bg-slate-200 text-slate-800'} font-bold px-2.5 py-1 rounded disabled:opacity-50`}>
